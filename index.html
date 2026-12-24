@@ -34,6 +34,7 @@
         </div>
       </div>
       <p id="loc-status" class="status" aria-live="polite"></p>
+      <p id="pin-hint" class="fine" hidden></p>
       <div class="chips" id="presets"></div>
       <div class="map-wrap">
         <svg id="map" role="img" aria-labelledby="map-title">
@@ -60,6 +61,36 @@
       </div>
       <div id="results"></div>
     </section>
+    <section id="view-game" hidden>
+      <details id="game-help" class="help">
+        <summary id="game-help-title"></summary>
+        <div id="game-help-body"></div>
+      </details>
+      <p id="track-line" class="track-line"></p>
+      <p id="track-note" class="note"></p>
+      <button id="track-reset" class="ghost" type="button"></button>
+      <button id="pocket-open" class="primary" type="button"></button>
+      <form id="game-form" class="stack">
+        <input id="game-name" maxlength="24" autocomplete="name" required>
+        <input id="game-team" maxlength="24" autocomplete="off">
+        <select id="game-count">
+          <option value="descent"></option>
+          <option value="distance"></option>
+          <option value="both"></option>
+        </select>
+        <input id="game-code" maxlength="4" autocapitalize="characters" autocomplete="off">
+        <div class="actions">
+          <button id="game-join" class="primary" type="submit"></button>
+          <button id="game-create" class="ghost" type="button"></button>
+        </div>
+      </form>
+      <div id="game-live" hidden>
+        <p id="game-code-line" class="game-code"></p>
+        <button id="game-leave" class="ghost" type="button"></button>
+        <div id="game-board"></div>
+      </div>
+      <p id="game-note" class="warn" hidden></p>
+    </section>
     <section id="view-list" hidden>
       <label class="check"><input id="meals-only" type="checkbox" checked> <span id="meals-label"></span></label>
       <div id="list"></div>
@@ -69,7 +100,12 @@
     <button type="button" data-tab="map" aria-current="page"></button>
     <button type="button" data-tab="hungry"></button>
     <button type="button" data-tab="list"></button>
+    <button type="button" data-tab="game"></button>
   </nav>
+  <div id="pocket" hidden>
+    <p id="pocket-score"></p>
+    <p id="pocket-hint"></p>
+  </div>
   <dialog id="detail"></dialog>
   <dialog id="admin"></dialog>
   <noscript><p>This hut finder needs JavaScript.</p></noscript>

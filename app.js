@@ -9,6 +9,7 @@
   }
   let adminPlace = "triel";
   let adminNote = "";
+  let adminPage = "huts";
   const STR = {
     en: {
       title: "Huts",
@@ -26,7 +27,8 @@
       secure: "This browser only shares location on a secure page. Pick the lift you are standing at.",
       denied: "Location is blocked. Pick the lift you are standing at.",
       unavailable: "No location fix. Pick the lift you are standing at.",
-      closest: "Closest place to eat",
+      closest: "Closest",
+      chosen: "Chosen",
       closestBar: "Closest stop",
       meals: "Meals only",
       here: "You are here",
@@ -76,9 +78,18 @@
       save: "Save",
       add: "Add",
       clearTime: "Estimate",
-      twoPace: "Easy is the slower run, Faster is the quicker one. Leave a field empty to use the estimate.",
+      twoPace: "Length is in metres. An empty field uses the estimated length. Easy and fast are calculated from it.",
       lifts: "Lift ride up",
-      slopes: "Ski down",
+      slopes: "Pistes",
+      pisteSource: "Number and difficulty from the winter sports report, 9 Dec 2026. Open or closed is not listed.",
+      lengthM: "Length m",
+      columnEasy: "Easy",
+      columnFast: "Fast",
+      estimated: "estimated",
+      lengthNote: "Length is in metres. An empty field uses the estimated length. Easy and fast are calculated from it.",
+      levelEasy: "Easy",
+      levelMedium: "Medium",
+      levelHard: "Hard",
       addSlope: "Add a slope",
       hutsAdmin: "Restaurants",
       addPlace: "Add a restaurant",
@@ -102,7 +113,31 @@
       menuOf: "Menu",
       mealsOnly: "Hide the bar when a kitchen is a bit further",
       altAbout: "You are at about",
-      dropLine: "Height change"
+      testPin: "Test pin",
+      tapPin: "Tap the map to stand there.",
+      dropLine: "Height change",
+      tabGame: "Game",
+      trackNote: "Counts while this page is open and location is on. A lift adds no downhill meters. A gap in the signal is left out.",
+      trackReset: "Reset my day",
+      yourName: "Your name",
+      teamName: "Team, optional",
+      countBy: "What counts",
+      countDescent: "Downhill meters",
+      countDistance: "Distance",
+      countBoth: "Both",
+      gameCode: "Code from the group",
+      joinGame: "Join",
+      newGame: "Start a game",
+      leaveGame: "Leave the game",
+      gameMissing: "No game with that code today.",
+      gameNeedName: "Add your name.",
+      noGameServer: "Start server.py on the Pi so the others can see the score.",
+      skiers: "Skiers",
+      teams: "Teams",
+      todayLine: "Today",
+      pocket: "Pocket",
+      pocketHint: "Touches do nothing. Hold two fingers to come back. Lower the brightness first.",
+      pocketHold: "Keep holding…"
     },
     de: {
       title: "Hütten",
@@ -120,7 +155,8 @@
       secure: "Dieser Browser gibt den Standort nur auf einer sicheren Seite frei. Wähl den Lift, an dem du stehst.",
       denied: "Standort ist gesperrt. Wähl den Lift, an dem du stehst.",
       unavailable: "Kein Standort. Wähl den Lift, an dem du stehst.",
-      closest: "Nächste Küche",
+      closest: "Am nächsten",
+      chosen: "Gewählt",
       closestBar: "Nächster Halt",
       meals: "Nur Küche",
       here: "Du bist da",
@@ -170,9 +206,18 @@
       save: "Speichern",
       add: "Hinzu",
       clearTime: "Schätzung",
-      twoPace: "Gemütlich ist die langsamere Fahrt, Zügiger die schnellere. Ein leeres Feld nimmt die Schätzung.",
+      twoPace: "Länge in Metern. Ein leeres Feld nimmt die geschätzte Länge. Gemütlich und zügig werden daraus gerechnet.",
       lifts: "Sesselbahn rauf",
-      slopes: "Abfahrt runter",
+      slopes: "Pisten",
+      pisteSource: "Nummer und Schwierigkeit aus dem Wintersportbericht, 9. Dez. 2026. Offen oder geschlossen steht nicht dabei.",
+      lengthM: "Länge m",
+      columnEasy: "Gemütlich",
+      columnFast: "Zügig",
+      estimated: "geschätzt",
+      lengthNote: "Länge in Metern. Ein leeres Feld nimmt die geschätzte Länge. Gemütlich und zügig werden daraus gerechnet.",
+      levelEasy: "Leicht",
+      levelMedium: "Mittel",
+      levelHard: "Schwer",
       addSlope: "Abfahrt hinzufügen",
       hutsAdmin: "Restaurants",
       addPlace: "Restaurant hinzufügen",
@@ -196,7 +241,78 @@
       menuOf: "Karte",
       mealsOnly: "Die Bar ausblenden, wenn eine Küche etwas weiter ist",
       altAbout: "Du stehst auf etwa",
-      dropLine: "Höhenunterschied"
+      testPin: "Testpunkt",
+      tapPin: "Tippe auf die Karte, um dort zu stehen.",
+      dropLine: "Höhenunterschied",
+      tabGame: "Spiel",
+      trackNote: "Zählt, solange diese Seite offen ist und der Standort an ist. Eine Bahn gibt keine Höhenmeter nach unten. Eine Lücke im Signal zählt nicht.",
+      trackReset: "Meinen Tag zurücksetzen",
+      yourName: "Dein Name",
+      teamName: "Team, frei lassen geht auch",
+      countBy: "Was zählt",
+      countDescent: "Höhenmeter",
+      countDistance: "Strecke",
+      countBoth: "Beides",
+      gameCode: "Code der Gruppe",
+      joinGame: "Mitmachen",
+      newGame: "Spiel starten",
+      leaveGame: "Spiel verlassen",
+      gameMissing: "Kein Spiel mit diesem Code heute.",
+      gameNeedName: "Name eintragen.",
+      noGameServer: "server.py auf dem Pi starten, sonst sehen die anderen den Stand nicht.",
+      skiers: "Fahrer",
+      teams: "Teams",
+      todayLine: "Heute",
+      pocket: "Tasche",
+      pocketHint: "Berührungen tun nichts. Mit zwei Fingern halten, um zurückzukommen. Vorher die Helligkeit senken.",
+      pocketHold: "Halten…"
+    }
+  };
+
+  const HELP = {
+    en: {
+      title: "How to play",
+      playTitle: "The game",
+      play: [
+        "Everyone uses this same page. Each phone counts only its own run, and everyone in the game can see every count.",
+        "Open the secure address and tap Use my location. Allow location.",
+        "Enter your name. Choose what counts: downhill meters, distance, or both. The first person to start the game chooses this for everyone.",
+        "One person taps Start a game and reads the four-letter code aloud. Everyone else types that code and taps Join.",
+        "Alone: leave the team empty. Your line is only your own count. You still see the other people.",
+        "As a team: type the same team name on each phone that belongs together. Each person still has their own line. The team line adds those counts together.",
+        "One game can be both. Some people share a team name, others leave it empty.",
+        "The list is only for today and clears after midnight. A lift adds no downhill meters. If the screen locks or the signal jumps, that stretch is left out."
+      ],
+      awakeTitle: "Keep the phone counting",
+      awake: [
+        "The phone only counts while this page is open and the screen is on.",
+        "Lower the brightness, then tap Pocket. The screen goes dark and ignores touches, so a jacket does not press the buttons.",
+        "To see the page again, hold two fingers on the glass for about two seconds.",
+        "iPhone: the side button can still lock the phone. Turn on Settings, Accessibility, Guided Access. On this page, triple-click the side button, then turn off Touch and Side Button. Triple-click again when you want the phone back.",
+        "Android: set the screen timeout as long as it will go, then tap Pocket. The side button can still lock the phone, so turn that button away from your body."
+      ]
+    },
+    de: {
+      title: "So geht das Spiel",
+      playTitle: "Das Spiel",
+      play: [
+        "Alle benutzen dieselbe Seite. Jedes Handy zählt nur die eigene Fahrt, und jeder im Spiel sieht jede Zählung.",
+        "Die sichere Adresse öffnen und auf Meinen Standort tippen. Standort erlauben.",
+        "Deinen Namen eintragen. Wählen, was zählt: Höhenmeter, Strecke oder beides. Wer das Spiel startet, wählt das für alle.",
+        "Eine Person tippt auf Spiel starten und liest den Code aus vier Zeichen vor. Alle anderen tippen den Code ein und dann Mitmachen.",
+        "Alleine: das Team leer lassen. Deine Zeile ist nur deine eigene Zählung. Die anderen siehst du trotzdem.",
+        "Als Team: auf jedem Handy, das zusammengehört, denselben Teamnamen eintragen. Jede Person hat weiter eine eigene Zeile. Die Teamzeile zählt diese zusammen.",
+        "Ein Spiel kann beides sein. Manche teilen einen Teamnamen, andere lassen ihn leer.",
+        "Die Liste gilt nur für heute und ist nach Mitternacht leer. Eine Bahn gibt keine Höhenmeter nach unten. Sperrt sich der Bildschirm oder springt das Signal, fehlt dieses Stück."
+      ],
+      awakeTitle: "Damit das Handy weiterzählt",
+      awake: [
+        "Das Handy zählt nur, solange diese Seite offen ist und der Bildschirm an ist.",
+        "Helligkeit senken, dann auf Tasche tippen. Der Bildschirm wird dunkel und ignoriert Berührungen, damit die Jacke keine Knöpfe drückt.",
+        "Um die Seite wieder zu sehen, zwei Finger etwa zwei Sekunden auf dem Glas halten.",
+        "iPhone: der Seitentaster kann das Telefon trotzdem sperren. Einstellungen, Bedienungshilfen, Geführter Zugriff einschalten. Auf dieser Seite den Seitentaster dreimal drücken, dann Berührung und Seitentaste ausschalten. Nochmal dreimal drücken, wenn du das Telefon zurückwillst.",
+        "Android: die Bildschirmzeit so lang wie möglich stellen, dann auf Tasche tippen. Der Seitentaster kann das Telefon trotzdem sperren. Dreh ihn vom Körper weg."
+      ]
     }
   };
 
@@ -256,6 +372,42 @@
     rank: "closest",
     preset: null
   };
+  function todayKey() {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  }
+  function loadTrack() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("mundaun-track") || "null");
+      if (saved && saved.day === todayKey()) {
+        return { day: saved.day, distanceM: Number(saved.distanceM) || 0, descentM: Number(saved.descentM) || 0 };
+      }
+    } catch (error) {
+      /* A new day starts at zero. */
+    }
+    return { day: todayKey(), distanceM: 0, descentM: 0 };
+  }
+  let track = loadTrack();
+  let game = null;
+  try { game = JSON.parse(localStorage.getItem("mundaun-game") || "null"); } catch (error) { game = null; }
+  let gameBoard = null;
+  let gameNote = "";
+  let scoreTimer = null;
+  function playerId() {
+    let id = localStorage.getItem("mundaun-player");
+    if (!/^[a-z0-9]{8,32}$/.test(id || "")) {
+      id = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + "skigame").replace(/[^a-z0-9]/g, "").slice(0, 16);
+      localStorage.setItem("mundaun-player", id);
+    }
+    return id;
+  }
+  function saveTrack() {
+    track.day = todayKey();
+    localStorage.setItem("mundaun-track", JSON.stringify(track));
+  }
+  function saveGame() {
+    if (game) localStorage.setItem("mundaun-game", JSON.stringify(game));
+    else localStorage.removeItem("mundaun-game");
+  }
   const view = { x: 0, y: 0, w: 8000, h: 8000, ready: false, moved: false };
   const flakes = Array.from({ length: 42 }, (_, i) => world(
     46.704 + ((i * 37) % 100) / 100 * 0.062,
@@ -330,14 +482,22 @@
     return Route.plan(state.user, state.pace);
   }
 
+  function suggestionRows(plan) {
+    const top = plan.rows.slice(0, 3);
+    if (state.focusId) {
+      const chosen = plan.rows.find((row) => row.place.id === state.focusId);
+      if (chosen && !top.some((row) => row.place.id === chosen.place.id)) top.push(chosen);
+    }
+    return top;
+  }
+
   function focusedRow(plan) {
     if (!plan) return null;
-    const meals = plan.rows.filter((row) => row.place.kitchen);
-    const pool = state.mealsOnly ? meals : plan.rows;
     if (state.focusId) {
-      return plan.rows.find((row) => row.place.id === state.focusId) || pool[0];
+      const chosen = plan.rows.find((row) => row.place.id === state.focusId);
+      if (chosen) return chosen;
     }
-    return pool[0] || plan.rows[0];
+    return plan.rows[0] || null;
   }
 
   function outside() {
@@ -379,6 +539,31 @@
     }
   }
 
+  function stopWatch() {
+    if (watchId == null) return;
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+  }
+
+  function dropPin(event) {
+    const point = svg.createSVGPoint();
+    point.x = event.clientX;
+    point.y = event.clientY;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return;
+    const p = point.matrixTransform(ctm.inverse());
+    const lat0 = 46.735 * Math.PI / 180;
+    const lon = p.x / (111320 * Math.cos(lat0)) + 9.13;
+    const lat = 46.735 - p.y / 111320;
+    if (!(lat >= 46.6 && lat <= 46.9 && lon >= 9.0 && lon <= 9.3)) return;
+    stopWatch();
+    state.preset = null;
+    state.gps = "pin";
+    state.focusId = null;
+    view.moved = false;
+    setUser({ lat, lon, alt: Route.estimateAlt(lat, lon), source: "pin" });
+  }
+
   function locate() {
     if (!("geolocation" in navigator) || !window.isSecureContext) {
       state.gps = "insecure";
@@ -402,15 +587,24 @@
     setUser(next);
     if (watchId == null) {
       watchId = navigator.geolocation.watchPosition((update) => {
-        const moved = Route.distanceM(state.user, { lat: update.coords.latitude, lon: update.coords.longitude });
-        if (moved < 40) return;
-        state.preset = null;
-        setUser({
+        const next = {
           lat: update.coords.latitude,
           lon: update.coords.longitude,
           alt: Route.estimateAlt(update.coords.latitude, update.coords.longitude),
           source: "gps"
-        });
+        };
+        const leg = Route.scoreLeg(state.user, next);
+        if (!leg) return;
+        state.preset = null;
+        if (track.day !== todayKey()) {
+          track.distanceM = 0;
+          track.descentM = 0;
+        }
+        track.distanceM = Math.min(80000, track.distanceM + leg.distanceM);
+        track.descentM = Math.min(12000, track.descentM + leg.descentM);
+        saveTrack();
+        setUser(next);
+        pushScore();
       }, () => {}, { enableHighAccuracy: true, maximumAge: 8000 });
     }
   }
@@ -460,7 +654,7 @@
     const card = document.getElementById("closest").getBoundingClientRect();
     let cover = 0;
     if (card.width > 0 && card.left < rect.right && card.right > rect.left && card.top < rect.bottom) {
-      cover = Math.min(0.58, Math.max(0, (rect.bottom - card.top) / rect.height));
+      cover = Math.min(0.72, Math.max(0, (rect.bottom - card.top) / rect.height));
     }
     const visible = 1 - cover;
     const aspect = rect.width / rect.height;
@@ -506,6 +700,7 @@
     document.querySelector('[data-tab="map"]').textContent = t("tabMap");
     document.querySelector('[data-tab="hungry"]').textContent = t("tabHungry");
     document.querySelector('[data-tab="list"]').textContent = t("tabList");
+    document.querySelector('[data-tab="game"]').textContent = t("tabGame");
     document.querySelectorAll("nav button").forEach((button) => {
       if (button.dataset.tab === state.tab) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
@@ -513,6 +708,7 @@
     document.getElementById("view-map").hidden = state.tab !== "map";
     document.getElementById("view-hungry").hidden = state.tab !== "hungry";
     document.getElementById("view-list").hidden = state.tab !== "list";
+    document.getElementById("view-game").hidden = state.tab !== "game";
     document.getElementById("q-label").textContent = t("qLabel");
     document.getElementById("q").placeholder = t("qPlaceholder");
     document.querySelector('[data-rank="closest"]').textContent = t("closestRank");
@@ -523,6 +719,10 @@
     document.getElementById("meals-only").checked = state.mealsOnly;
     document.getElementById("fit").setAttribute("aria-label", t("fit"));
     document.getElementById("admin-open").textContent = t("admin");
+    const pinHint = document.getElementById("pin-hint");
+    pinHint.hidden = !adminToken();
+    pinHint.textContent = t("tapPin");
+    svg.style.cursor = adminToken() ? "crosshair" : "";
     paintStatus();
     paintPresets();
     paintSuggestions();
@@ -534,6 +734,7 @@
     else if (state.gps === "denied") el.textContent = t("denied");
     else if (state.gps === "unavailable") el.textContent = t("unavailable");
     else if (state.gps === "locating") el.textContent = t("locating");
+    else if (state.user && state.user.source === "pin") el.textContent = t("testPin") + " · " + t("altAbout") + " " + meters(state.user.alt);
     else if (state.user && state.user.source === "gps") el.textContent = t("gpsOn") + " · " + t("altAbout") + " " + meters(state.user.alt);
     else if (state.user) el.textContent = t("altAbout") + " " + meters(state.user.alt);
     else el.textContent = t("where");
@@ -562,15 +763,37 @@
     const plan = currentPlan();
     const row = focusedRow(plan);
     const parts = [];
-    parts.push(`<rect x="${view.x}" y="${view.y}" width="${view.w}" height="${view.h}" fill="#d4e8f6"/>`);
+    parts.push(`<rect x="${view.x}" y="${view.y}" width="${view.w}" height="${view.h}" fill="#c5dff0"/>`);
+    for (const hill of [
+      ["stein", 2600, 1700],
+      ["hitzeggen", 2400, 1600],
+      ["pizmundaun", 2800, 1800]
+    ]) {
+      const place = DATA.places[hill[0]];
+      if (!place) continue;
+      const p = world(place.lat, place.lon);
+      const rx = hill[1];
+      const ry = hill[2];
+      parts.push(`<ellipse cx="${p.x}" cy="${p.y + ry * 0.35}" rx="${rx}" ry="${ry}" fill="#7eb4d6" opacity="0.55"/>`);
+      parts.push(`<ellipse cx="${p.x}" cy="${p.y}" rx="${rx * 0.62}" ry="${ry * 0.55}" fill="#f4fafd" opacity="0.9"/>`);
+    }
     for (const blob of [
-      [46.732, 9.112, 1700, "Obersaxen"],
-      [46.752, 9.148, 1400, "Mundaun"],
-      [46.728, 9.15, 1300, "Val Lumnezia"]
+      [46.732, 9.112, "Obersaxen"],
+      [46.752, 9.148, "Mundaun"],
+      [46.728, 9.15, "Val Lumnezia"]
     ]) {
       const p = world(blob[0], blob[1]);
-      parts.push(`<ellipse cx="${p.x}" cy="${p.y}" rx="${blob[2]}" ry="${blob[2] * 0.72}" fill="#f7fbfe"/>`);
-      parts.push(`<text x="${p.x}" y="${p.y}" text-anchor="middle" fill="#7aa3bd" font-size="${fs * 1.15}" font-family="Palatino, Georgia, serif">${esc(blob[3])}</text>`);
+      parts.push(`<text x="${p.x}" y="${p.y}" text-anchor="middle" fill="#5d8eaf" font-size="${fs * 1.15}" font-family="Palatino, Georgia, serif">${esc(blob[2])}</text>`);
+    }
+    for (const id of ["pizmundaun", "hitzeggen", "stein"]) {
+      const place = DATA.places[id];
+      if (!place) continue;
+      const p = world(place.lat, place.lon);
+      const w = 260 + (place.alt - 1800) * 0.12;
+      const h = w * 0.7;
+      parts.push(`<polygon points="${p.x},${p.y - h} ${p.x - w},${p.y + 36} ${p.x + w * 0.7},${p.y + 18}" fill="#ffffff" stroke="#9ec3da" stroke-width="8"/>`);
+      parts.push(`<polygon points="${p.x + w * 0.12},${p.y - h * 0.42} ${p.x - w * 0.08},${p.y + 28} ${p.x + w * 0.78},${p.y + 8}" fill="#d4e8f4" stroke="#9ec3da" stroke-width="6"/>`);
+      if (!place.restaurant) parts.push(`<text x="${p.x}" y="${p.y - h - fs * 0.35}" text-anchor="middle" fill="#1d4e78" font-size="${fs * 0.72}" font-family="Palatino, Georgia, serif" font-weight="700">${esc(place.name)}</text>`);
     }
     for (let i = 0; i < flakes.length; i++) {
       const flake = flakes[i];
@@ -649,33 +872,36 @@
       el.innerHTML = `<p class="kicker">${esc(t("where"))}</p><p>${esc(t("outside"))}</p>`;
       return;
     }
-    const row = focusedRow(plan);
-    if (!row) {
+    const rows = suggestionRows(plan);
+    const selected = focusedRow(plan);
+    if (!rows.length || !selected) {
       el.innerHTML = `<p class="kicker">${esc(t("closest"))}</p><p>${esc(t("noHuts"))}</p>`;
       return;
     }
-    const any = plan.rows[0];
-    const meal = plan.rows.find((item) => item.place.kitchen);
-    const place = row.place;
-    const route = row.route;
+    const topIds = new Set(plan.rows.slice(0, 3).map((row) => row.place.id));
+    const lines = rows.map((row) => {
+      const on = row.place.id === selected.place.id;
+      const when = row.route.here ? t("here") : Math.max(1, Math.round(row.route.minutes)) + " " + t("min");
+      const extra = row.place.id === state.focusId && !topIds.has(row.place.id);
+      return `<button type="button" class="near${on ? " on" : ""}" data-focus="${row.place.id}" aria-pressed="${on ? "true" : "false"}">
+        <strong>${esc(row.place.short || row.place.name)}${extra ? ` <em>${esc(t("chosen"))}</em>` : ""}</strong>
+        <span>${esc(when)}</span>
+      </button>`;
+    }).join("");
+    const place = selected.place;
+    const route = selected.route;
     const drop = route.drop || 0;
     const dropText = Math.abs(drop) < 40 ? "" : `${meters(Math.abs(drop))} ${drop > 0 ? t("down") : t("up")}`;
-    let extra = "";
-    if (state.mealsOnly && any && meal && any.place.id !== meal.place.id && (!state.focusId || state.focusId === meal.place.id)) {
-      extra = `<p class="warn">${esc(any.place.short || any.place.name)} · ${esc(mins(any.route.minutes))} · ${esc(state.lang === "de" ? "wenn ein Getränk reicht" : "if a drink is enough")}</p>`;
-    }
-    const kicker = state.focusId ? place.area : (place.kitchen ? t("closest") : t("closestBar"));
+    const call = place.phone ? `<a class="ghost" href="tel:${place.phone}">${esc(t("call"))}</a>` : "";
     el.innerHTML = `
-      <p class="kicker">${esc(kicker)}</p>
-      <h2>${esc(place.name)}</h2>
-      <p class="time">${route.here ? esc(t("here")) : Math.max(1, Math.round(route.minutes))}<span>${route.here ? "" : esc(t("min"))}</span></p>
+      <p class="kicker">${esc(t("closest"))}</p>
+      <div class="near-list">${lines}</div>
       <p class="meta">${esc(distanceLabel(route.distanceM))} · ${esc(place.showAlt.toLocaleString("de-CH"))} m${dropText ? " · " + esc(dropText) : ""}</p>
       <div class="actions">
         <button type="button" data-menu="${place.id}">${esc(t("menu"))}</button>
-        <a class="ghost" href="tel:${place.phone}">${esc(t("call"))}</a>
+        ${call}
       </div>
-      ${route.rough ? `<p class="warn">${esc(t("crossing"))}</p>` : ""}
-      ${extra}`;
+      ${route.rough ? `<p class="warn">${esc(t("crossing"))}</p>` : ""}`;
   }
 
   function matches() {
@@ -860,8 +1086,111 @@
         frame();
         if (view.ready && Math.abs(view.h - before) > 8) paintMap();
       }
-    } else if (state.tab === "hungry") paintResults();
+    }     else if (state.tab === "hungry") paintResults();
+    else if (state.tab === "game") paintGame();
     else paintList();
+  }
+
+  function scoreText(row, count) {
+    const bits = [];
+    if (count !== "distance") bits.push(meters(row.descentM) + " " + t("down"));
+    if (count !== "descent") bits.push(distanceLabel(row.distanceM));
+    return bits.join(" · ");
+  }
+
+  function helpList(title, steps) {
+    return `<h3>${esc(title)}</h3><ol>${steps.map((step) => `<li>${esc(step)}</li>`).join("")}</ol>`;
+  }
+
+  function paintGame() {
+    const help = HELP[state.lang] || HELP.en;
+    document.getElementById("game-help-title").textContent = help.title;
+    document.getElementById("game-help-body").innerHTML = helpList(help.playTitle, help.play) + helpList(help.awakeTitle, help.awake);
+    document.getElementById("track-line").textContent = t("todayLine") + " " + distanceLabel(track.distanceM) + " · " + meters(track.descentM) + " " + t("down");
+    document.getElementById("track-note").textContent = t("trackNote");
+    document.getElementById("track-reset").textContent = t("trackReset");
+    document.getElementById("pocket-open").textContent = t("pocket");
+    if (!document.getElementById("pocket").hidden) {
+      document.getElementById("pocket-score").textContent = distanceLabel(track.distanceM) + " · " + meters(track.descentM) + " " + t("down");
+    }
+    document.getElementById("game-name").placeholder = t("yourName");
+    document.getElementById("game-team").placeholder = t("teamName");
+    document.getElementById("game-code").placeholder = t("gameCode");
+    document.getElementById("game-join").textContent = t("joinGame");
+    document.getElementById("game-create").textContent = t("newGame");
+    document.getElementById("game-leave").textContent = t("leaveGame");
+    document.querySelector('#game-count [value="descent"]').textContent = t("countDescent");
+    document.querySelector('#game-count [value="distance"]').textContent = t("countDistance");
+    document.querySelector('#game-count [value="both"]').textContent = t("countBoth");
+    document.getElementById("game-form").hidden = !!game;
+    document.getElementById("game-live").hidden = !game;
+    const note = document.getElementById("game-note");
+    note.hidden = !gameNote;
+    note.textContent = gameNote;
+    if (!game) {
+      document.getElementById("game-board").textContent = "";
+      document.getElementById("game-code-line").textContent = "";
+      return;
+    }
+    document.getElementById("game-code-line").textContent = game.code;
+    const count = (gameBoard && gameBoard.count) || "both";
+    const me = playerId();
+    const teamRows = ((gameBoard && gameBoard.teams) || []).map((row) =>
+      `<div class="board-row"><span>${esc(row.name)}</span><span>${esc(scoreText(row, count))}</span></div>`
+    ).join("");
+    const playerRows = ((gameBoard && gameBoard.players) || []).map((row) =>
+      `<div class="board-row${row.id === me ? " me" : ""}"><span>${esc(row.name)}${row.team ? ` · ${esc(row.team)}` : ""}</span><span>${esc(scoreText(row, count))}</span></div>`
+    ).join("");
+    document.getElementById("game-board").innerHTML =
+      (teamRows ? `<div class="board"><h3>${esc(t("teams"))}</h3>${teamRows}</div>` : "") +
+      `<div class="board"><h3>${esc(t("skiers"))}</h3>${playerRows}</div>`;
+  }
+
+  async function postGame(body) {
+    try {
+      const response = await fetch("./api/game", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        gameNote = payload.error === "code" ? t("gameMissing") : payload.error === "name" ? t("gameNeedName") : t("noGameServer");
+        if (response.status === 404 && body.action === "score") {
+          game = null;
+          saveGame();
+        }
+        paintGame();
+        return;
+      }
+      gameNote = "";
+      gameBoard = payload;
+      if (body.action === "leave") {
+        game = null;
+        gameBoard = null;
+      } else if (body.action === "create" || body.action === "join") {
+        game = { code: payload.code, name: body.name, team: body.team || "" };
+      }
+      saveGame();
+      paintGame();
+    } catch (error) {
+      gameNote = t("noGameServer");
+      paintGame();
+    }
+  }
+
+  function pushScore() {
+    if (!game || !game.code) return;
+    clearTimeout(scoreTimer);
+    scoreTimer = setTimeout(() => {
+      postGame({
+        action: "score",
+        code: game.code,
+        playerId: playerId(),
+        distanceM: Math.round(track.distanceM),
+        descentM: Math.round(track.descentM)
+      });
+    }, 500);
   }
 
   document.getElementById("lang").addEventListener("click", () => {
@@ -870,6 +1199,91 @@
     paint();
   });
   document.getElementById("locate").addEventListener("click", locate);
+  let wakeLock = null;
+  let pocketHold = null;
+  async function holdAwake() {
+    if (!("wakeLock" in navigator)) return;
+    try {
+      wakeLock = await navigator.wakeLock.request("screen");
+    } catch (error) {
+      wakeLock = null;
+    }
+  }
+  function openPocket() {
+    const cover = document.getElementById("pocket");
+    cover.hidden = false;
+    document.getElementById("pocket-hint").textContent = t("pocketHint");
+    document.getElementById("pocket-score").textContent = distanceLabel(track.distanceM) + " · " + meters(track.descentM) + " " + t("down");
+    holdAwake();
+  }
+  function closePocket() {
+    clearTimeout(pocketHold);
+    pocketHold = null;
+    document.getElementById("pocket").hidden = true;
+    if (wakeLock) wakeLock.release().catch(() => {});
+    wakeLock = null;
+  }
+  document.getElementById("pocket-open").addEventListener("click", openPocket);
+  const cover = document.getElementById("pocket");
+  cover.addEventListener("touchstart", (event) => {
+    event.preventDefault();
+    if (event.touches.length >= 2) {
+      clearTimeout(pocketHold);
+      document.getElementById("pocket-hint").textContent = t("pocketHold");
+      pocketHold = setTimeout(closePocket, 1600);
+    }
+  }, { passive: false });
+  cover.addEventListener("touchend", (event) => {
+    event.preventDefault();
+    if (event.touches.length < 2) {
+      clearTimeout(pocketHold);
+      if (!cover.hidden) document.getElementById("pocket-hint").textContent = t("pocketHint");
+    }
+  }, { passive: false });
+  cover.addEventListener("touchmove", (event) => event.preventDefault(), { passive: false });
+  cover.addEventListener("contextmenu", (event) => event.preventDefault());
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !document.getElementById("pocket").hidden) holdAwake();
+  });
+  document.getElementById("track-reset").addEventListener("click", () => {
+    track = { day: todayKey(), distanceM: 0, descentM: 0 };
+    saveTrack();
+    gameNote = "";
+    pushScore();
+    paintGame();
+  });
+  document.getElementById("game-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = document.getElementById("game-name").value.trim();
+    const team = document.getElementById("game-team").value.trim();
+    const code = document.getElementById("game-code").value.trim().toUpperCase();
+    if (!name) {
+      gameNote = t("gameNeedName");
+      paintGame();
+      return;
+    }
+    postGame({ action: "join", code, name, team, playerId: playerId() });
+  });
+  document.getElementById("game-create").addEventListener("click", () => {
+    const name = document.getElementById("game-name").value.trim();
+    const team = document.getElementById("game-team").value.trim();
+    if (!name) {
+      gameNote = t("gameNeedName");
+      paintGame();
+      return;
+    }
+    postGame({
+      action: "create",
+      name,
+      team,
+      count: document.getElementById("game-count").value,
+      playerId: playerId()
+    });
+  });
+  document.getElementById("game-leave").addEventListener("click", () => {
+    if (!game) return;
+    postGame({ action: "leave", code: game.code, playerId: playerId() });
+  });
   document.querySelectorAll("[data-pace]").forEach((button) => {
     button.addEventListener("click", () => {
       state.pace = button.dataset.pace;
@@ -886,7 +1300,6 @@
   document.getElementById("meals-only").addEventListener("change", (event) => {
     state.mealsOnly = event.target.checked;
     localStorage.setItem("mundaun-meals", state.mealsOnly ? "1" : "0");
-    if (state.focusId && state.mealsOnly && DATA.places[state.focusId] && !DATA.places[state.focusId].kitchen) state.focusId = null;
     paint();
   });
   document.getElementById("search").addEventListener("submit", (event) => event.preventDefault());
@@ -965,6 +1378,7 @@
   svg.addEventListener("pointerup", (event) => {
     const pin = event.target.closest && event.target.closest("[data-pin]");
     if (drag && !drag.moved && pin) openDetail(pin.dataset.pin);
+    else if (drag && !drag.moved && adminToken()) dropPin(event);
     drag = null;
   });
   svg.addEventListener("wheel", (event) => {
@@ -1043,8 +1457,25 @@
       const from = String(slope.from || "");
       const to = String(slope.to || "");
       if (!DATA.places[from] || !DATA.places[to] || from === to) continue;
-      const exists = DATA.links.some((link) => link.mode === "ski" && ((link.from === from && link.to === to) || (link.from === to && link.to === from)));
-      if (!exists) DATA.links.push({ from, to, mode: "ski", added: true });
+      const entered = Number(slope.length);
+      const hasLength = Number.isFinite(entered) && entered > 0;
+      let link = DATA.links.find((item) => item.mode === "ski" && ((item.from === from && item.to === to) || (item.from === to && item.to === from)));
+      if (!link) {
+        link = { from, to, mode: "ski", added: true };
+        DATA.links.push(link);
+      }
+      if (hasLength) {
+        link.enteredLength = entered;
+        link.slopeLength = entered;
+      }
+    }
+    DATA.lengths = Object.assign({}, (data && data.lengths) || {});
+    for (const piste of DATA.pistes || []) {
+      if (!piste.from || DATA.lengths[piste.no] == null || DATA.lengths[piste.no] === "") continue;
+      const entered = Number(DATA.lengths[piste.no]);
+      if (!Number.isFinite(entered)) continue;
+      const link = DATA.links.find((item) => item.mode === "ski" && ((item.from === piste.from && item.to === piste.to) || (item.from === piste.to && item.to === piste.from)));
+      if (link) link.slopeLength = entered;
     }
     for (const place of Object.values(DATA.places)) {
       if (!place.restaurant) continue;
@@ -1128,6 +1559,7 @@
     if (path === "/api/login") {
       sessionStorage.setItem("mundaun-admin", data.token);
       adminNote = "";
+      paintChrome();
       renderAdmin();
       return;
     }
@@ -1181,21 +1613,62 @@
         </div>`;
       };
       const lifts = DATA.links.filter((link) => link.mode === "lift").map(timeRow).join("");
-      const slopeRow = (link) => {
+      const timed = new Set();
+      const levelName = { easy: t("levelEasy"), medium: t("levelMedium"), hard: t("levelHard") };
+      const roundMin = (amount) => amount == null ? "—" : Math.max(1, Math.round(amount)) + " " + t("min");
+      const pisteEstimate = (fromId, toId) => {
+        const a = DATA.places[fromId];
+        const b = DATA.places[toId];
+        if (!a || !b) return null;
+        const hi = a.alt >= b.alt ? a : b;
+        const lo = hi === a ? b : a;
+        return Route.estimatedSlopeLength(hi, lo);
+      };
+      const pisteLine = (row) => {
+        const estimate = row.from ? pisteEstimate(row.from, row.to) : null;
+        const used = row.saved != null ? row.saved : estimate;
+        const easy = used == null ? "—" : roundMin(Route.slopeMinutes(used, "easy"));
+        const fast = used == null ? "—" : roundMin(Route.slopeMinutes(used, "fast"));
+        const estimated = row.saved == null && estimate != null;
+        return `<div class="admin-piste">
+          <strong>${esc(row.no || "")}</strong>
+          <span class="piste-name">${esc(row.name)}</span>
+          ${row.level ? `<em class="level level-${esc(row.level)}">${esc(levelName[row.level] || row.level)}</em>` : "<span></span>"}
+          <label class="piste-len"><span>${esc(t("lengthM"))}${estimated ? ` <em>${esc(t("estimated"))}</em>` : ""}</span><input type="number" min="50" max="20000" step="10" inputmode="numeric" data-length value="${row.saved == null ? "" : esc(row.saved)}" placeholder="${estimate == null ? "" : esc(Math.round(estimate))}" aria-label="${esc(t("lengthM"))}"></label>
+          <span class="piste-time">${esc(easy)}</span>
+          <span class="piste-time">${esc(fast)}</span>
+          <span class="admin-actions"><button type="button" ${row.saveAttr}>${esc(t("save"))}</button>${row.remove || ""}</span>
+        </div>`;
+      };
+      const slopes = (DATA.pistes || []).map((piste) => {
+        if (piste.from) timed.add([piste.from, piste.to].sort().join("|"));
+        const raw = DATA.lengths && DATA.lengths[piste.no];
+        const saved = raw == null || raw === "" || !Number.isFinite(Number(raw)) ? null : Number(raw);
+        return pisteLine({
+          no: piste.no,
+          name: piste.name,
+          level: piste.level,
+          from: piste.from,
+          to: piste.to,
+          saved,
+          saveAttr: `data-save-length="${esc(piste.no)}"`
+        });
+      }).join("");
+      const extraSlopes = DATA.links.filter((link) => link.mode === "ski" && link.added && !timed.has([link.from, link.to].sort().join("|"))).map((link) => {
         const a = DATA.places[link.from];
         const b = DATA.places[link.to];
         if (!a || !b) return "";
         const from = a.alt >= b.alt ? a : b;
         const to = from === a ? b : a;
-        const remove = link.added ? `<button type="button" class="ghost" data-remove-slope="${esc(link.from)}|${esc(link.to)}">${esc(t("remove"))}</button>` : "";
-        return `<div class="admin-slope">
-          <span>${esc(placeLabel(from.id))} → ${esc(placeLabel(to.id))}</span>
-          <input type="number" min="1" max="180" step="1" inputmode="numeric" value="${link.downMinutes == null ? "" : esc(link.downMinutes)}" data-easy placeholder="${esc(t("easy"))}" aria-label="${esc(t("easy"))}">
-          <input type="number" min="1" max="180" step="1" inputmode="numeric" value="${link.downFastMinutes == null ? "" : esc(link.downFastMinutes)}" data-fast placeholder="${esc(t("fast"))}" aria-label="${esc(t("fast"))}">
-          <span class="admin-actions"><button type="button" data-save-time="ski|${esc(link.from)}|${esc(link.to)}">${esc(t("save"))}</button>${remove}</span>
-        </div>`;
-      };
-      const slopes = DATA.links.filter((link) => link.mode === "ski").map(slopeRow).join("");
+        return pisteLine({
+          name: placeLabel(from.id) + " → " + placeLabel(to.id),
+          from: link.from,
+          to: link.to,
+          saved: link.enteredLength == null ? null : link.enteredLength,
+          saveAttr: `data-save-slope="${esc(link.from)}|${esc(link.to)}"`,
+          remove: `<button type="button" class="ghost" data-remove-slope="${esc(link.from)}|${esc(link.to)}">${esc(t("remove"))}</button>`
+        });
+      }).join("");
       const placeOptions = Object.values(DATA.places)
         .filter((item) => !item.removed)
         .sort((a, b) => placeLabel(a.id).localeCompare(placeLabel(b.id), state.lang))
@@ -1211,10 +1684,9 @@
         <span></span>
         <button type="button" data-restore-place="${esc(item.id)}">${esc(t("restore"))}</button>
       </div>`).join("");
-      body = `<div class="stack">
-        <div class="actions"><button type="button" class="ghost" id="admin-logout">${esc(t("adminOut"))}</button></div>
-        ${adminNote ? `<p class="warn">${esc(adminNote)}</p>` : ""}
-        <h3>${esc(t("hutsAdmin"))}</h3>
+      const note = adminNote ? `<p class="warn">${esc(adminNote)}</p>` : "";
+      const hutsPage = `<div class="stack">
+        ${note}
         <div>${hutRows || `<p>${esc(t("noHuts"))}</p>`}</div>
         ${hiddenRows ? `<h3>${esc(t("hiddenPlaces"))}</h3><div>${hiddenRows}</div>` : ""}
         <h3>${esc(t("addPlace"))}</h3>
@@ -1249,23 +1721,34 @@
           </select>
           <button class="primary" type="submit">${esc(t("add"))}</button>
         </form>
-        <h3>${esc(t("lifts"))}</h3>
+      </div>`;
+      const liftsPage = `<div class="stack">
+        ${note}
         <p class="note">${esc(t("clearTime"))}: ${esc(state.lang === "de" ? "Feld leeren und speichern." : "Clear the field and save.")}</p>
         <div>${lifts}</div>
-        <h3>${esc(t("slopes"))}</h3>
-        <p class="note">${esc(t("twoPace"))}</p>
-        <div>${slopes}</div>
+      </div>`;
+      const slopesPage = `<div class="stack">
+        ${note}
+        <p class="note">${esc(t("pisteSource"))} <a href="https://www.obersaxen-mundaun.ch/de/betriebszeiten-berichte/wintersportbericht?tab=slopes#wintersportbericht" target="_blank" rel="noopener">obersaxen-mundaun.ch</a></p>
+        <p class="note">${esc(t("lengthNote"))}</p>
+        <div class="piste-table">
+          <div class="piste-head"><span></span><span></span><span></span><span></span><span>${esc(t("columnEasy"))}</span><span>${esc(t("columnFast"))}</span><span></span></div>
+          ${slopes}${extraSlopes}
+        </div>
         <h3>${esc(t("addSlope"))}</h3>
         <form id="admin-slope" class="stack">
           <label>${esc(t("fromPlace"))}<select id="slope-from">${placeOptions}</select></label>
           <label>${esc(t("toPlace"))}<select id="slope-to">${placeOptions}</select></label>
-          <input id="slope-minutes" required type="number" min="1" max="180" step="1" inputmode="numeric" placeholder="${esc(t("easy"))}" aria-label="${esc(t("easy"))}">
-          <input id="slope-fast" type="number" min="1" max="180" step="1" inputmode="numeric" placeholder="${esc(t("fast"))}" aria-label="${esc(t("fast"))}">
+          <input id="slope-length" type="number" min="50" max="20000" step="10" inputmode="numeric" placeholder="${esc(t("lengthM"))}" aria-label="${esc(t("lengthM"))}">
           <button class="primary" type="submit">${esc(t("add"))}</button>
         </form>
       </div>`;
+      body = adminPage === "lifts" ? liftsPage : adminPage === "slopes" ? slopesPage : hutsPage;
     }
-    dialog.innerHTML = `<div class="detail-head"><h2>${esc(t("admin"))}</h2><button type="button" id="admin-close" aria-label="${esc(t("close"))}">×</button></div><div class="detail-body">${body}</div>`;
+    const pages = [["huts", t("hutsAdmin")], ["lifts", t("lifts")], ["slopes", t("slopes")]];
+    const nav = token ? `<div class="admin-nav" role="tablist">${pages.map(([id, label]) => `<button type="button" role="tab" data-admin-page="${id}" aria-pressed="${adminPage === id ? "true" : "false"}">${esc(label)}</button>`).join("")}</div>` : "";
+    const logout = token ? `<button type="button" id="admin-logout">${esc(t("adminOut"))}</button>` : "";
+    dialog.innerHTML = `<div class="admin-top"><div class="detail-head"><h2>${esc(t("admin"))}</h2><div class="head-actions">${logout}<button type="button" id="admin-close" aria-label="${esc(t("close"))}">×</button></div></div>${nav}</div><div class="detail-body">${body}</div>`;
     if (!dialog.open) dialog.showModal();
   }
 
@@ -1275,9 +1758,17 @@
   });
   document.getElementById("admin").addEventListener("click", (event) => {
     if (event.target.id === "admin-close") document.getElementById("admin").close();
+    const pageButton = event.target.closest("[data-admin-page]");
+    if (pageButton) {
+      adminPage = pageButton.dataset.adminPage;
+      adminNote = "";
+      renderAdmin();
+      return;
+    }
     if (event.target.id === "admin-logout") {
       sessionStorage.removeItem("mundaun-admin");
       adminNote = "";
+      paintChrome();
       renderAdmin();
     }
     const priceButton = event.target.closest("[data-save-price]");
@@ -1296,27 +1787,33 @@
     }
     const timeButton = event.target.closest("[data-save-time]");
     if (timeButton) {
-      const box = timeButton.closest(".admin-slope, .admin-row");
+      const box = timeButton.closest(".admin-row");
       const [mode, from, to] = timeButton.dataset.saveTime.split("|");
-      if (mode === "ski") {
-        const easy = box.querySelector("[data-easy]");
-        const fast = box.querySelector("[data-fast]");
-        adminPost("/api/time", {
-          mode,
-          from,
-          to,
-          minutes: easy.value === "" ? null : Number(easy.value),
-          fast: fast.value === "" ? null : Number(fast.value)
-        });
-      } else {
-        const input = box.querySelector("input");
-        adminPost("/api/time", {
-          mode,
-          from,
-          to,
-          minutes: input.value === "" ? null : Number(input.value)
-        });
-      }
+      const input = box.querySelector("input");
+      adminPost("/api/time", {
+        mode,
+        from,
+        to,
+        minutes: input.value === "" ? null : Number(input.value)
+      });
+    }
+    const lengthButton = event.target.closest("[data-save-length]");
+    if (lengthButton) {
+      const input = lengthButton.closest(".admin-piste").querySelector("[data-length]");
+      adminPost("/api/length", {
+        piste: lengthButton.dataset.saveLength,
+        length: input.value === "" ? null : Number(input.value)
+      });
+    }
+    const slopeLengthButton = event.target.closest("[data-save-slope]");
+    if (slopeLengthButton) {
+      const input = slopeLengthButton.closest(".admin-piste").querySelector("[data-length]");
+      const [from, to] = slopeLengthButton.dataset.saveSlope.split("|");
+      adminPost("/api/slope", {
+        from,
+        to,
+        length: input.value === "" ? null : Number(input.value)
+      });
     }
     const removeSlope = event.target.closest("[data-remove-slope]");
     if (removeSlope) {
@@ -1385,18 +1882,16 @@
     if (event.target.id === "admin-slope") {
       const from = document.getElementById("slope-from").value;
       const to = document.getElementById("slope-to").value;
-      const minutes = Number(document.getElementById("slope-minutes").value);
       if (from === to) {
         adminNote = t("samePlace");
         renderAdmin();
         return;
       }
-      const fastRaw = document.getElementById("slope-fast").value;
+      const lengthRaw = document.getElementById("slope-length").value;
       adminPost("/api/slope", {
         from,
         to,
-        minutes,
-        fast: fastRaw === "" ? null : Number(fastRaw)
+        length: lengthRaw === "" ? null : Number(lengthRaw)
       });
     }
   });
@@ -1419,6 +1914,18 @@
       paintMap();
     }).observe(document.querySelector(".map-wrap"));
   }
+
+  setInterval(() => {
+    if (!game || !game.code || state.tab !== "game") return;
+    fetch("./api/game?code=" + encodeURIComponent(game.code), { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((board) => {
+        if (!board) return;
+        gameBoard = board;
+        if (state.tab === "game") paintGame();
+      })
+      .catch(() => {});
+  }, 15000);
 
   paint();
   loadOverrides();

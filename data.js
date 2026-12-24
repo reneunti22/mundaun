@@ -8,7 +8,9 @@
    (Frühling 2026 Speisekarte on rufalipark.ch), and Restaurant Pellas
    (breakfast and the 2024 banquet card on pellas.ch).
    Other dishes are only what the hut or Graubünden Ferien actually describes.
-   Where no price was published, price is null. Do not invent one. */
+   Where no price was published, price is null. Do not invent one.
+   Piste numbers and difficulty are from the winter sports report
+   (obersaxen-mundaun.ch, slopes tab), read 9 Dec 2026. Open or closed is not stored. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -218,33 +220,6 @@
         { cat: "main", name: "Bowls", en: "Bowls", price: null, tags: ["bowl"] }
       ]
     },
-    waschchruet: {
-      id: "waschchruet",
-      name: "Waschchrüt",
-      short: "Waschchrüt",
-      area: "Obersaxen",
-      lat: 46.7210772,
-      lon: 9.1078828,
-      alt: 1809,
-      showAlt: 1810,
-      restaurant: true,
-      kitchen: true,
-      phone: "+41787639397",
-      web: "https://www.obersaxen-mundaun.ch/de/gastronomie",
-      blurb: {
-        en: "Hut just above Wali, also known with Jeranti's. A short walk up from the Wali station.",
-        de: "Hütte knapp über Wali, auch als Jeranti's bekannt. Kurzer Aufstieg ab der Station Wali."
-      },
-      hours: {
-        en: "Seasonal. Confirm on the day.",
-        de: "Saisonal. Am Tag selbst nachfragen."
-      },
-      menuNote: {
-        en: "No public menu.",
-        de: "Keine öffentliche Speisekarte."
-      },
-      menu: []
-    },
     stein: {
       id: "stein",
       name: "Stein",
@@ -337,6 +312,33 @@
       menuNote: {
         en: "No public price list on the website.",
         de: "Keine öffentliche Preisliste auf der Website."
+      },
+      menu: []
+    },
+    muntaniala: {
+      id: "muntaniala",
+      name: "Bar Muntaniala",
+      short: "Muntaniala",
+      area: "Mundaun",
+      lat: 46.74951,
+      lon: 9.14477,
+      alt: 1590,
+      showAlt: 1616,
+      restaurant: true,
+      kitchen: false,
+      phone: "+41792352611",
+      web: "https://bar-muntaniala.ch/news-13.html",
+      blurb: {
+        en: "Bar beside Berggasthaus Cuolm Sura. Closed for now. The team says they will be back soon.",
+        de: "Bar neben dem Berggasthaus Cuolm Sura. Zurzeit geschlossen. Das Team schreibt, sie sind bald wieder da."
+      },
+      hours: {
+        en: "Closed. On 27 Nov 2026 their site said the 2025/2026 winter season is over, and they will be back soon. No reopening date is published.",
+        de: "Geschlossen. Am 27. Nov 2026 stand auf der Seite, die Wintersaison 2025/2026 ist zu Ende, und sie sind bald wieder da. Ein Datum steht nicht."
+      },
+      menuNote: {
+        en: "No menu or prices are published.",
+        de: "Keine Speisekarte und keine Preise veröffentlicht."
       },
       menu: []
     },
@@ -590,15 +592,62 @@
     { from: "hitzeggen", to: "pizmundaun", mode: "ski" },
     { from: "triel", to: "vella", mode: "ski" },
     { from: "leos", to: "cuolm", mode: "traverse", rough: true },
+    { from: "cuolm", to: "muntaniala", mode: "hike" },
     { from: "pizmundaun", to: "hitzeggen", mode: "traverse", rough: true },
     { from: "stein", to: "hitzeggen", mode: "traverse", rough: true },
     { from: "misanenga", to: "chummenbuehl", mode: "traverse" },
     { from: "misanenga", to: "rufalipark", mode: "hike" },
     { from: "vella", to: "pellas", mode: "hike" },
     { from: "stein", to: "sternenbar", mode: "hike" },
-    { from: "wali", to: "waschchruet", mode: "hike" },
     { from: "meierhof", to: "chummenbuehl", mode: "hike" }
   ];
 
-  return { places, links, season };
+  /* Official pistes. from/to is set only where this number is the same
+     corridor as a ski link, so an admin time still belongs to that ride. */
+  const pistes = [
+    { no: "1a", name: "Stein - Kartitscha", level: "easy", from: "stein", to: "kartitscha" },
+    { no: "1b", name: "Kartitscha - Untermatt", level: "easy", from: "kartitscha", to: "leos" },
+    { no: "1c", name: "Untermatt - Miraniga - Meierhof", level: "easy" },
+    { no: "2", name: "Carlo Janka Piste", level: "hard" },
+    { no: "3a", name: "Stein - Untermatt", level: "medium", from: "stein", to: "leos" },
+    { no: "3b", name: "Untermatt - Misanenga", level: "medium", from: "leos", to: "misanenga" },
+    { no: "4", name: "Stein - Schweinestall", level: "hard" },
+    { no: "5", name: "Stein - Untermatt", level: "medium" },
+    { no: "6a", name: "Hitzeggen - Untermatt", level: "medium" },
+    { no: "6b", name: "Untermatt - Miraniga", level: "medium" },
+    { no: "7", name: "Miraniga - Chummenbühl", level: "easy" },
+    { no: "8", name: "Chummenbühl", level: "medium" },
+    { no: "9", name: "Chummenbühl - Meierhof", level: "easy" },
+    { no: "10", name: "Kartitscha - Waldweg", level: "medium" },
+    { no: "11", name: "Stein - Wali", level: "hard", from: "stein", to: "wali" },
+    { no: "12a", name: "Stein - Mittler Hütte", level: "medium" },
+    { no: "12b", name: "Wali - Miraniga (Waldweg)", level: "medium" },
+    { no: "14", name: "Piz Sezner - Wali", level: "easy", from: "sezner", to: "wali" },
+    { no: "15", name: "Piz Sezner - Marchbial", level: "hard" },
+    { no: "16", name: "Piz Sezner - Wali", level: "medium" },
+    { no: "17", name: "Piz Sezner - Mirerberg - Wali", level: "medium" },
+    { no: "18", name: "Piz Sezner - Lombris - Wali", level: "easy" },
+    { no: "20a", name: "Piz Mundaun - Cuolm Sura", level: "easy", from: "pizmundaun", to: "cuolm" },
+    { no: "20b", name: "Cuolm Sura - Valata", level: "easy", from: "cuolm", to: "valata" },
+    { no: "21", name: "Piz Mundaun - Cuolm Sura", level: "hard" },
+    { no: "23", name: "Piz Mundaun - Untermatt", level: "medium" },
+    { no: "24a", name: "Tegia Dado – Kreuzung Vogeltobel", level: "easy" },
+    { no: "24b", name: "Kreuzung Vogeltobel – Valata", level: "easy" },
+    { no: "25", name: "Verbindung Schweinestall - Cuolm Sura", level: "easy" },
+    { no: "26", name: "Cuolm Sura - Vogeltobel - Misanenga", level: "easy" },
+    { no: "27", name: "Sut Alp - Cuolm Sura", level: "easy" },
+    { no: "28", name: "Plitschès - Cuolm Sura", level: "easy" },
+    { no: "34", name: "Surcuolm - Valata", level: "easy" },
+    { no: "35", name: "Schwarze Valata", level: "hard" },
+    { no: "40a", name: "Hitzeggen - Triel", level: "medium", from: "hitzeggen", to: "triel" },
+    { no: "40b", name: "Triel - Vella", level: "medium", from: "triel", to: "vella" },
+    { no: "41a", name: "Stein - Triel", level: "medium" },
+    { no: "41b", name: "Stein Übergang Triel", level: "medium" },
+    { no: "42", name: "Lavadinas - Triel", level: "easy" },
+    { no: "43", name: "Hitzeggen - Cuolm Sura", level: "medium" },
+    { no: "45", name: "Triel - Treis Aclas - Vella", level: "easy" },
+    { no: "47", name: "Piz Sezner - Vella", level: "easy", from: "sezner", to: "vella" }
+  ];
+
+  return { places, links, season, pistes };
 });

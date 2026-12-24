@@ -1,4 +1,4 @@
-const CACHE = "mundaun-huts-v4";
+const CACHE = "mundaun-huts-v15";
 const ASSETS = [
   "./",
   "./index.html",

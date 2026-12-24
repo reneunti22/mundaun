@@ -8,20 +8,28 @@ Password: written to admin.password the first time, and printed then.
 
 import json
 import os
+import re
 import secrets
 import hmac
 import socket
+import threading
 import time
+from datetime import datetime, timedelta, timezone
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parent
 PASSWORD_FILE = ROOT / "admin.password"
 OVERRIDES_FILE = ROOT / "overrides.json"
+GAMES_FILE = ROOT / "games.json"
 HOST = os.environ.get("HOST", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "8080"))
-BLOCKED = {"admin.password", "overrides.json"}
+BLOCKED = {"admin.password", "overrides.json", "games.json"}
 sessions = {}
+game_lock = threading.Lock()
+GAME_CODE = re.compile(r"^[A-Z0-9]{4}$")
+PLAYER_ID = re.compile(r"^[a-z0-9]{8,32}$")
 
 
 def put_minutes(data, key, raw):
@@ -55,7 +63,7 @@ PASSWORD = load_password()
 
 
 def empty_overrides():
-    return {"prices": {}, "added": {}, "times": {}, "slopes": [], "removed": [], "places": []}
+    return {"prices": {}, "added": {}, "times": {}, "slopes": [], "lengths": {}, "removed": [], "places": []}
 
 
 def load_overrides():
@@ -69,6 +77,7 @@ def load_overrides():
     data.setdefault("added", {})
     data.setdefault("times", {})
     data.setdefault("slopes", [])
+    data.setdefault("lengths", {})
     data.setdefault("removed", [])
     data.setdefault("places", [])
     return data
@@ -76,6 +85,89 @@ def load_overrides():
 
 def save_overrides(data):
     OVERRIDES_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def zurich_day():
+    now = datetime.now(timezone.utc)
+    def last_sunday(month):
+        nxt = datetime(now.year + (month == 12), 1 if month == 12 else month + 1, 1, tzinfo=timezone.utc)
+        last = nxt - timedelta(days=1)
+        return last - timedelta(days=(last.weekday() + 1) % 7)
+    start = last_sunday(3).replace(hour=1)
+    end = last_sunday(10).replace(hour=1)
+    offset = 2 if start <= now < end else 1
+    return (now + timedelta(hours=offset)).date().isoformat()
+
+
+def clean_label(value, limit):
+    text = " ".join(str(value or "").split())
+    return text[:limit]
+
+
+def load_games():
+    if not GAMES_FILE.exists():
+        return {}
+    try:
+        data = json.loads(GAMES_FILE.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def save_games(data):
+    GAMES_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def fresh_code(games):
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    for _ in range(20):
+        code = "".join(secrets.choice(alphabet) for _ in range(4))
+        if code not in games:
+            return code
+    return None
+
+
+def clamp_meters(value, limit):
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if number < 0 or number > limit:
+        return None
+    return round(number, 1)
+
+
+def game_board(game, code):
+    day = zurich_day()
+    players = []
+    teams = {}
+    for pid, player in game.get("players", {}).items():
+        if player.get("day") != day:
+            continue
+        row = {
+            "id": pid,
+            "name": player.get("name") or "?",
+            "team": player.get("team") or "",
+            "distanceM": player.get("distanceM") or 0,
+            "descentM": player.get("descentM") or 0,
+        }
+        players.append(row)
+        team = row["team"]
+        if not team:
+            continue
+        key = team.casefold()
+        bucket = teams.setdefault(key, {"name": team, "distanceM": 0, "descentM": 0, "count": 0})
+        bucket["distanceM"] = round(bucket["distanceM"] + row["distanceM"], 1)
+        bucket["descentM"] = round(bucket["descentM"] + row["descentM"], 1)
+        bucket["count"] += 1
+    count = game.get("count") if game.get("count") in ("distance", "descent", "both") else "both"
+    def rank(row):
+        if count == "distance":
+            return (-row["distanceM"], -row["descentM"], row["name"])
+        return (-row["descentM"], -row["distanceM"], row["name"])
+    players.sort(key=rank)
+    team_rows = sorted(teams.values(), key=rank)
+    return {"code": code, "count": count, "day": day, "players": players, "teams": team_rows}
 
 
 def new_session():
@@ -134,9 +226,89 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_json(401, {"error": "login"})
         return False
 
+    def handle_game(self, body):
+        action = str(body.get("action") or "")
+        name = clean_label(body.get("name"), 24)
+        team = clean_label(body.get("team"), 24)
+        player_id = str(body.get("playerId") or "")
+        if not PLAYER_ID.match(player_id):
+            self.send_json(400, {"error": "player"})
+            return
+        count = body.get("count") if body.get("count") in ("distance", "descent", "both") else "both"
+        with game_lock:
+            games = load_games()
+            if action == "create":
+                if not name:
+                    self.send_json(400, {"error": "name"})
+                    return
+                code = fresh_code(games)
+                if not code:
+                    self.send_json(500, {"error": "code"})
+                    return
+                games[code] = {
+                    "count": count,
+                    "players": {
+                        player_id: {"name": name, "team": team, "distanceM": 0, "descentM": 0, "day": zurich_day()}
+                    },
+                }
+            else:
+                code = str(body.get("code") or "").strip().upper()
+                if not GAME_CODE.match(code) or code not in games:
+                    self.send_json(404, {"error": "code"})
+                    return
+                players = games[code].setdefault("players", {})
+                if action == "leave":
+                    players.pop(player_id, None)
+                elif action == "join":
+                    if not name:
+                        self.send_json(400, {"error": "name"})
+                        return
+                    if player_id not in players and len(players) >= 40:
+                        self.send_json(400, {"error": "full"})
+                        return
+                    current = players.get(player_id, {})
+                    players[player_id] = {
+                        "name": name,
+                        "team": team,
+                        "distanceM": current.get("distanceM") or 0,
+                        "descentM": current.get("descentM") or 0,
+                        "day": current.get("day") or zurich_day(),
+                    }
+                elif action == "score":
+                    if player_id not in players:
+                        self.send_json(404, {"error": "player"})
+                        return
+                    distance = clamp_meters(body.get("distanceM"), 80000)
+                    descent = clamp_meters(body.get("descentM"), 12000)
+                    if distance is None or descent is None:
+                        self.send_json(400, {"error": "score"})
+                        return
+                    players[player_id]["distanceM"] = distance
+                    players[player_id]["descentM"] = descent
+                    players[player_id]["day"] = zurich_day()
+                else:
+                    self.send_json(400, {"error": "action"})
+                    return
+            save_games(games)
+            board = game_board(games[code], code)
+        self.send_json(200, board)
+
     def do_GET(self):
-        path = self.path.split("?", 1)[0]
+        parsed = urlparse(self.path)
+        path = parsed.path
         name = Path(path).name
+        if path == "/api/game":
+            code = (parse_qs(parsed.query).get("code") or [""])[0].strip().upper()
+            if not GAME_CODE.match(code):
+                self.send_json(400, {"error": "code"})
+                return
+            with game_lock:
+                game = load_games().get(code)
+            if not game:
+                self.send_json(404, {"error": "code"})
+                return
+            self.send_json(200, game_board(game, code))
+            return
         if name in BLOCKED or path.startswith("/api/") and path != "/api/overrides":
             self.send_json(404, {"error": "not found"})
             return
@@ -150,6 +322,9 @@ class Handler(SimpleHTTPRequestHandler):
         body = self.read_json()
         if body is None:
             self.send_json(400, {"error": "bad json"})
+            return
+        if path == "/api/game":
+            self.handle_game(body)
             return
         if path == "/api/login":
             given = str(body.get("password", ""))
@@ -264,36 +439,42 @@ class Handler(SimpleHTTPRequestHandler):
                     data["times"].pop(f"ski|{ends[0]}|{ends[1]}", None)
                     data["times"].pop(f"ski-fast|{ends[0]}|{ends[1]}", None)
             else:
-                try:
-                    minutes = float(body.get("minutes"))
-                except (TypeError, ValueError):
-                    self.send_json(400, {"error": "minutes"})
-                    return
-                if minutes < 1 or minutes > 180:
-                    self.send_json(400, {"error": "minutes"})
-                    return
-                fast_value = None
-                if "fast" in body and body.get("fast") not in (None, ""):
-                    try:
-                        fast_value = float(body.get("fast"))
-                    except (TypeError, ValueError):
-                        self.send_json(400, {"error": "minutes"})
-                        return
-                    if fast_value < 1 or fast_value > 180:
-                        self.send_json(400, {"error": "minutes"})
-                        return
                 if match is None:
-                    data["slopes"].append({"from": frm, "to": to})
-                    key = f"ski|{frm}|{to}"
-                else:
-                    key = f"ski|{match.get('from')}|{match.get('to')}"
-                data["times"][key] = minutes
-                fast_key = "ski-fast|" + key.split("|", 1)[1]
-                if "fast" in body:
-                    if fast_value is None:
-                        data["times"].pop(fast_key, None)
+                    match = {"from": frm, "to": to}
+                    data["slopes"].append(match)
+                if "length" in body:
+                    raw_len = body.get("length")
+                    if raw_len is None or raw_len == "":
+                        match.pop("length", None)
                     else:
-                        data["times"][fast_key] = fast_value
+                        try:
+                            length = float(raw_len)
+                        except (TypeError, ValueError):
+                            self.send_json(400, {"error": "length"})
+                            return
+                        if length < 50 or length > 20000:
+                            self.send_json(400, {"error": "length"})
+                            return
+                        match["length"] = length
+        elif path == "/api/length":
+            piste = str(body.get("piste", ""))
+            if not re.fullmatch(r"[0-9]{1,2}[a-z]?", piste):
+                self.send_json(400, {"error": "piste"})
+                return
+            data.setdefault("lengths", {})
+            raw_len = body.get("length")
+            if raw_len is None or raw_len == "":
+                data["lengths"].pop(piste, None)
+            else:
+                try:
+                    length = float(raw_len)
+                except (TypeError, ValueError):
+                    self.send_json(400, {"error": "length"})
+                    return
+                if length < 50 or length > 20000:
+                    self.send_json(400, {"error": "length"})
+                    return
+                data["lengths"][piste] = length
         elif path == "/api/place":
             place_id = str(body.get("id", ""))
             if not place_id.isalnum() or len(place_id) > 40:

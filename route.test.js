@@ -1,5 +1,5 @@
 const assert = require("assert");
-const { plan, routeTo, estimateAlt, DATA } = require("./route.js");
+const { plan, routeTo, estimateAlt, scoreLeg, DATA } = require("./route.js");
 
 const stein = DATA.places.stein;
 const fromStein = { lat: stein.lat, lon: stein.lon, alt: stein.alt };
@@ -46,19 +46,24 @@ const seznerToValata = routeTo(
 assert.ok(seznerToValata.minutes > 15 && seznerToValata.minutes < 120);
 
 const down = DATA.links.find((link) => link.mode === "ski" && link.from === "stein" && link.to === "kartitscha");
-down.downMinutes = 3;
-const timed = plan(fromStein, "easy");
-const timedKart = timed.rows.find((row) => row.place.id === "kartitscha");
-assert.ok(timedKart.route.minutes < 5, "a set downhill time replaces the estimate");
-delete down.downMinutes;
-down.downMinutes = 10;
-down.downFastMinutes = 4;
+down.slopeLength = 1600;
 const slowKart = plan(fromStein, "easy").rows.find((row) => row.place.id === "kartitscha");
 const fastKart = plan(fromStein, "fast").rows.find((row) => row.place.id === "kartitscha");
-assert.ok(slowKart.route.minutes >= 9 && slowKart.route.minutes <= 11, "easy pace uses the slower slope time");
-assert.ok(fastKart.route.minutes >= 3 && fastKart.route.minutes <= 5, "faster pace uses the quicker slope time");
-delete down.downMinutes;
-delete down.downFastMinutes;
+assert.ok(slowKart.route.minutes > fastKart.route.minutes, "easy pace takes longer than the fast pace");
+assert.ok(slowKart.route.minutes >= 8 && slowKart.route.minutes <= 9, "easy time is the length at 12 km/h");
+assert.ok(fastKart.route.minutes >= 5 && fastKart.route.minutes <= 6, "fast time is the length at 20 km/h");
+delete down.slopeLength;
+
+const legShort = scoreLeg({ lat: 46.72, lon: 9.12, alt: 2000 }, { lat: 46.72005, lon: 9.12, alt: 1990 });
+assert.strictEqual(legShort, null, "a wobble under 40 m does not score");
+const legDown = scoreLeg({ lat: 46.72, lon: 9.12, alt: 2000 }, { lat: 46.721, lon: 9.12, alt: 1960 });
+assert.ok(legDown.distanceM > 90 && legDown.distanceM < 140);
+assert.ok(legDown.descentM > 30 && legDown.descentM < 50, "a real drop counts as descent");
+const legUp = scoreLeg({ lat: 46.72, lon: 9.12, alt: 1600 }, { lat: 46.721, lon: 9.12, alt: 1700 });
+assert.strictEqual(legUp.descentM, 0, "a lift adds no downhill meters");
+const legJump = scoreLeg({ lat: 46.72, lon: 9.12, alt: 2000 }, { lat: 46.74, lon: 9.12, alt: 1400 });
+assert.strictEqual(legJump.distanceM, 0);
+assert.strictEqual(legJump.descentM, 0, "a signal gap is not a run");
 
 console.log("routes ok");
 console.log("from Stein:");

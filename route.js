@@ -49,12 +49,18 @@
     return { ski: 200, traverse: 120, walk: 50, climb: 8 };
   }
 
-  function skiMinutes(from, to, pace) {
-    const s = paceSpeeds(pace);
+  function estimatedSlopeLength(from, to) {
     const horiz = distanceM(from, to) * 1.35;
     const drop = Math.max(0, from.alt - to.alt);
-    const slope = Math.hypot(horiz, drop);
-    return Math.max(2, slope / s.ski + 0.4);
+    return Math.hypot(horiz, drop);
+  }
+
+  function slopeMinutes(lengthM, pace) {
+    return Math.max(2, lengthM / paceSpeeds(pace).ski + 0.4);
+  }
+
+  function skiMinutes(from, to, pace) {
+    return slopeMinutes(estimatedSlopeLength(from, to), pace);
   }
 
   function traverseMinutes(from, to, pace) {
@@ -84,16 +90,9 @@
     return liftMinutes(linkLength(link), link.speed);
   }
 
-  function fixedDown(link, pace) {
-    if (pace === "fast" && hasFixed(link.downFastMinutes)) return Number(link.downFastMinutes);
-    if (hasFixed(link.downMinutes)) return Number(link.downMinutes);
-    return null;
-  }
-
   function rideDownMinutes(link, from, to, pace) {
-    const fixed = fixedDown(link, pace);
-    if (fixed != null) return fixed;
-    return skiMinutes(from, to, pace);
+    const length = hasFixed(link.slopeLength) ? Number(link.slopeLength) : estimatedSlopeLength(from, to);
+    return slopeMinutes(length, pace);
   }
 
   function linkLength(link) {
@@ -184,10 +183,11 @@
             minutes = Math.max(2, rideUpMinutes(link) * frac);
           } else if (place.alt < user.alt - 25 && link.mode === "ski") {
             mode = "ski";
-            const fixed = fixedDown(link, pace);
-            if (fixed != null) {
+            if (hasFixed(link.slopeLength)) {
+              const hi = a.alt >= b.alt ? a : b;
+              const lo = hi === a ? b : a;
               const span = Math.max(distanceM(a, b), 1);
-              minutes = Math.max(1, fixed * Math.min(1, d / span));
+              minutes = Math.max(1, rideDownMinutes(link, hi, lo, pace) * Math.min(1, d / span));
             } else {
               minutes = skiMinutes(fake, place, pace);
             }
@@ -309,6 +309,16 @@
     };
   }
 
+  function scoreLeg(from, to) {
+    if (!from || !to) return null;
+    const moved = distanceM(from, to);
+    if (!(moved >= 40)) return null;
+    const drop = Number(from.alt) - Number(to.alt);
+    const count = moved <= 500;
+    const descent = count && drop >= 3 && drop <= moved * 0.85 ? drop : 0;
+    return { distanceM: count ? moved : 0, descentM: descent };
+  }
+
   function plan(user, pace) {
     const withAlt = {
       lat: user.lat,
@@ -322,5 +332,5 @@
     return { user: withAlt, rows };
   }
 
-  return { distanceM, estimateAlt, routeTo, plan, DATA };
+  return { distanceM, estimateAlt, estimatedSlopeLength, slopeMinutes, routeTo, plan, scoreLeg, DATA };
 });
