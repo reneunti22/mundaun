@@ -187,7 +187,9 @@ def valid_token(header):
     return True
 
 
-def item_key(place_id, cat, name):
+def item_key(place_id, cat, name, side=""):
+    if side:
+        return f"{place_id}|{side}|{cat}|{name}"
     return f"{place_id}|{cat}|{name}"
 
 
@@ -340,10 +342,11 @@ class Handler(SimpleHTTPRequestHandler):
             place_id = str(body.get("placeId", ""))
             cat = str(body.get("cat", "main"))[:40]
             name = str(body.get("name", "")).strip()[:80]
+            side = str(body.get("side", "")).strip()[:20]
             if not place_id or not name:
                 self.send_json(400, {"error": "missing dish"})
                 return
-            key = item_key(place_id, cat, name)
+            key = item_key(place_id, cat, name, side)
             if body.get("price") is None or body.get("price") == "":
                 data["prices"].pop(key, None)
             else:
@@ -378,13 +381,17 @@ class Handler(SimpleHTTPRequestHandler):
             tags = body.get("tags") if isinstance(body.get("tags"), list) else []
             tags = [str(tag)[:40] for tag in tags][:12]
             data["added"].setdefault(place_id, [])
-            data["added"][place_id].append({
+            added = {
                 "cat": cat,
                 "name": name,
                 "en": str(body.get("en", "")).strip()[:80],
                 "price": price,
                 "tags": tags,
-            })
+            }
+            side = str(body.get("side", "")).strip()[:20]
+            if side:
+                added["side"] = side
+            data["added"][place_id].append(added)
         elif path == "/api/time":
             mode = body.get("mode")
             frm = str(body.get("from", ""))

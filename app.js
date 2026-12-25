@@ -368,6 +368,7 @@
     user: null,
     gps: "idle",
     focusId: null,
+    menuSide: null,
     query: "",
     rank: "closest",
     preset: null
@@ -898,7 +899,7 @@
       <div class="near-list">${lines}</div>
       <p class="meta">${esc(distanceLabel(route.distanceM))} · ${esc(place.showAlt.toLocaleString("de-CH"))} m${dropText ? " · " + esc(dropText) : ""}</p>
       <div class="actions">
-        <button type="button" data-menu="${place.id}">${esc(t("menu"))}</button>
+        ${menuButtons(place)}
         ${call}
       </div>
       ${route.rough ? `<p class="warn">${esc(t("crossing"))}</p>` : ""}`;
@@ -913,7 +914,7 @@
     const found = [];
     for (const place of restaurants()) {
       for (const item of place.menu) {
-        const hay = norm([item.name, item.en, ...(item.tags || []), ...(item.with || [])].join(" "));
+        const hay = norm([item.name, item.en, sideLabel(place, item), ...(item.tags || []), ...(item.with || [])].join(" "));
         if (!tokens.every((token) => hay.includes(token))) continue;
         const kind = item.portion === "side" ? "side" : (item.with || []).some((tag) => tokens.includes(tag) || tokens.includes(norm(tag))) ? "with" : "dish";
         found.push({
@@ -963,20 +964,20 @@
       <p class="kicker">${esc(kicker)}</p>
       <h3>${esc(state.lang === "en" && hit.item.en ? hit.item.en : hit.item.name)}</h3>
       <p class="price">${esc(chf(hit.price))}</p>
-      <p class="meta">${esc(hit.place.name)}${when ? " · " + esc(when) : ""}${kind ? " · " + esc(kind) : ""}</p>
+      <p class="meta">${esc(hit.place.name)}${when ? " · " + esc(when) : ""}${kind ? " · " + esc(kind) : ""}${sideLabel(hit.place, hit.item) ? " · " + esc(sideLabel(hit.place, hit.item)) : ""}</p>
       <div class="actions">
         <button type="button" data-focus="${hit.place.id}">${esc(t("map"))}</button>
-        <button type="button" class="ghost" data-menu="${hit.place.id}">${esc(t("menu"))}</button>
+        <button type="button" class="ghost" data-menu="${hit.place.id}"${hit.item.side ? ` data-side="${esc(hit.item.side)}"` : ""}>${esc(t("menu"))}</button>
       </div>
     </article>`;
   }
 
   function hitRow(hit) {
     const when = hit.minutes == null ? "—" : mins(hit.minutes);
-    return `<button type="button" class="hit" data-menu="${hit.place.id}">
+    return `<button type="button" class="hit" data-menu="${hit.place.id}"${hit.item.side ? ` data-side="${esc(hit.item.side)}"` : ""}>
       <strong>${esc(hit.item.name)}</strong>
       <strong>${esc(chf(hit.price))}</strong>
-      <span class="who">${esc(hit.place.short || hit.place.name)} · ${esc(when)}</span>
+      <span class="who">${esc(hit.place.short || hit.place.name)}${sideLabel(hit.place, hit.item) ? " · " + esc(sideLabel(hit.place, hit.item)) : ""} · ${esc(when)}</span>
     </button>`;
   }
 
@@ -992,17 +993,40 @@
         <p class="who">${esc(row.place.area)} · ${esc(row.place.showAlt.toLocaleString("de-CH"))} m${time ? " · " + esc(time) : ""}</p>
         <p>${esc(row.place.blurb[state.lang])}</p>
         <div class="actions">
-          <button type="button" data-menu="${row.place.id}">${esc(priced ? t("menu") : t("menu"))}</button>
+          ${menuButtons(row.place)}
           <button type="button" class="ghost" data-focus="${row.place.id}">${esc(t("map"))}</button>
         </div>
       </article>`;
     }).join("") + `<p class="fine">${esc(t("source"))}</p>`;
   }
 
-  function openDetail(id) {
+  function menuButtons(place, side) {
+    if (!place.menuSides) {
+      return `<button type="button" data-menu="${place.id}">${esc(t("menu"))}</button>`;
+    }
+    return place.menuSides.map((entry) => {
+      const ghost = side && entry.id !== side;
+      return `<button type="button"${ghost ? ` class="ghost"` : ""} data-menu="${place.id}" data-side="${esc(entry.id)}">${esc(entry[state.lang])}</button>`;
+    }).join("");
+  }
+
+  function menuNav(place, side) {
+    if (!place.menuSides) return "";
+    return `<div class="menu-nav" role="tablist" aria-label="${esc(t("menu"))}">${place.menuSides.map((entry) =>
+      `<button type="button" role="tab" data-side="${esc(entry.id)}" aria-selected="${entry.id === side ? "true" : "false"}">${esc(entry[state.lang])}</button>`
+    ).join("")}</div>`;
+  }
+
+  function openDetail(id, side) {
     const place = DATA.places[id];
     if (!place || !place.restaurant) return;
     state.focusId = id;
+    if (place.menuSides) {
+      const known = place.menuSides.some((entry) => entry.id === side);
+      state.menuSide = known ? side : (place.menuSides.some((entry) => entry.id === state.menuSide) ? state.menuSide : place.menuSides[0].id);
+    } else {
+      state.menuSide = null;
+    }
     const plan = currentPlan();
     const row = plan && plan.rows.find((item) => item.place.id === id);
     const route = row ? row.route : null;
@@ -1013,18 +1037,7 @@
         }).join("")}</ol>`
       : "";
     const profile = route ? profileSvg(route, place) : "";
-    const groups = CATS.map((cat) => {
-      const items = place.menu.filter((item) => item.cat === cat);
-      if (!items.length) return "";
-      return `<h3>${esc(CAT_LABEL[state.lang][cat])}</h3>` + items.map((item) => {
-        const badges = [
-          item.winter ? `<span class="badge">${esc(t("winter"))}</span>` : "",
-          item.veg ? `<span class="badge">${esc(t("veg"))}</span>` : ""
-        ].join("");
-        const gloss = state.lang === "en" && item.en ? `<span class="gloss">${esc(item.en)}</span>` : "";
-        return `<div class="menu-row"><div><strong>${esc(item.name)}</strong>${badges}${gloss}</div><strong>${esc(chf(item.price))}</strong></div>`;
-      }).join("");
-    }).join("");
+    const groups = menuHtml(place, state.menuSide);
     detail.innerHTML = `
       <div class="detail-head">
         <h2>${esc(place.name)}</h2>
@@ -1043,6 +1056,7 @@
           ${place.web ? `<a class="ghost" href="${esc(place.web)}" target="_blank" rel="noopener">${esc(t("site"))}</a>` : ""}
         </div>
         ${place.hours[state.lang] ? `<p class="note">${esc(place.hours[state.lang])}</p>` : ""}
+        ${menuNav(place, state.menuSide)}
         <div class="menu">${groups || `<p>${esc(t("noMenu"))}</p>`}</div>
         <p class="note">${esc(place.menuNote[state.lang])}</p>
         <p class="fine">${esc(t("source"))}</p>
@@ -1197,6 +1211,7 @@
     state.lang = state.lang === "de" ? "en" : "de";
     localStorage.setItem("mundaun-lang", state.lang);
     paint();
+    if (detail.open && state.focusId) openDetail(state.focusId, state.menuSide);
   });
   document.getElementById("locate").addEventListener("click", locate);
   let wakeLock = null;
@@ -1340,7 +1355,7 @@
     }
     const menu = event.target.closest("[data-menu]");
     if (menu) {
-      openDetail(menu.dataset.menu);
+      openDetail(menu.dataset.menu, menu.dataset.side);
       return;
     }
     const focus = event.target.closest("[data-focus]");
@@ -1355,6 +1370,12 @@
 
   detail.addEventListener("click", (event) => {
     if (event.target.id === "close-detail") detail.close();
+    const tab = event.target.closest(".menu-nav [data-side]");
+    if (tab && state.focusId) {
+      openDetail(state.focusId, tab.dataset.side);
+      const nav = detail.querySelector(".menu-nav");
+      if (nav) nav.scrollIntoView({ block: "start" });
+    }
   });
 
   let drag = null;
@@ -1387,7 +1408,43 @@
   }, { passive: false });
 
   function menuKey(placeId, item) {
-    return placeId + "|" + (item.cat || "main") + "|" + item.name;
+    const side = item.side ? item.side + "|" : "";
+    return placeId + "|" + side + (item.cat || "main") + "|" + item.name;
+  }
+
+  function sideLabel(place, item) {
+    if (!place || !place.menuSides || !item || !item.side) return "";
+    const side = place.menuSides.find((entry) => entry.id === item.side);
+    return side ? side[state.lang] : "";
+  }
+
+  function menuRows(items) {
+    return CATS.map((cat) => {
+      const group = items.filter((item) => item.cat === cat);
+      if (!group.length) return "";
+      return `<h3>${esc(CAT_LABEL[state.lang][cat])}</h3>` + group.map((item) => {
+        const badges = [
+          item.winter ? `<span class="badge">${esc(t("winter"))}</span>` : "",
+          item.veg ? `<span class="badge">${esc(t("veg"))}</span>` : ""
+        ].join("");
+        const gloss = state.lang === "en" && item.en ? `<span class="gloss">${esc(item.en)}</span>` : "";
+        return `<div class="menu-row"><div><strong>${esc(item.name)}</strong>${badges}${gloss}</div><strong>${esc(chf(item.price))}</strong></div>`;
+      }).join("");
+    }).join("");
+  }
+
+  function itemsForSide(place, sideId) {
+    const sided = place.menu.some((item) => item.side);
+    if (!sided) return place.menu;
+    return place.menu.filter((item) => (item.side || "served") === sideId);
+  }
+
+  function menuHtml(place, sideId) {
+    if (!place.menuSides) return menuRows(place.menu);
+    const side = place.menuSides.find((entry) => entry.id === sideId) || place.menuSides[0];
+    const items = itemsForSide(place, side.id);
+    if (!items.length) return "";
+    return `<h2 class="menu-side">${esc(side[state.lang])}</h2>` + menuRows(items);
   }
 
   function placeIdFromName(name) {
@@ -1593,9 +1650,9 @@
         `<option value="${esc(item.id)}"${place && item.id === place.id ? " selected" : ""}>${esc(item.name)}</option>`
       ).join("");
       const rows = place ? place.menu.map((item) => `<div class="admin-row">
-        <span>${esc(item.name)}</span>
-        <input type="number" min="0" max="500" step="0.5" inputmode="decimal" value="${item.price == null ? "" : esc(item.price)}" data-price-cat="${esc(item.cat || "main")}" data-price-name="${esc(item.name)}" aria-label="${esc(item.name)}">
-        <button type="button" data-save-price="${esc(item.cat || "main")}|${esc(item.name)}">${esc(t("save"))}</button>
+        <span>${esc(item.name)}${sideLabel(place, item) ? " · " + esc(sideLabel(place, item)) : ""}</span>
+        <input type="number" min="0" max="500" step="0.01" inputmode="decimal" value="${item.price == null ? "" : esc(item.price)}" data-price-cat="${esc(item.cat || "main")}" data-price-name="${esc(item.name)}" data-price-side="${esc(item.side || "")}" aria-label="${esc(item.name)}">
+        <button type="button" data-save-price="${esc(item.side || "")}|${esc(item.cat || "main")}|${esc(item.name)}">${esc(t("save"))}</button>
       </div>`).join("") : "";
       const timeRow = (link) => {
         const a = DATA.places[link.from];
@@ -1710,7 +1767,7 @@
         <h3>${esc(t("addDish"))}</h3>
         <form id="admin-add" class="stack">
           <input id="new-name" required placeholder="${esc(t("dishName"))}" maxlength="80">
-          <input id="new-price" type="number" min="0" max="500" step="0.5" inputmode="decimal" placeholder="${esc(t("price"))}">
+          <input id="new-price" type="number" min="0" max="500" step="0.01" inputmode="decimal" placeholder="${esc(t("price"))}">
           <select id="new-cat">
             <option value="main">${esc(CAT_LABEL[state.lang].main)}</option>
             <option value="side">${esc(CAT_LABEL[state.lang].side)}</option>
@@ -1719,6 +1776,7 @@
             <option value="kids">${esc(CAT_LABEL[state.lang].kids)}</option>
             <option value="specialty">${esc(CAT_LABEL[state.lang].specialty)}</option>
           </select>
+          ${place && place.menuSides ? `<select id="new-side">${place.menuSides.map((side) => `<option value="${esc(side.id)}">${esc(side[state.lang])}</option>`).join("")}</select>` : ""}
           <button class="primary" type="submit">${esc(t("add"))}</button>
         </form>
       </div>`;
@@ -1775,11 +1833,14 @@
     if (priceButton) {
       const input = priceButton.parentElement.querySelector("input");
       const rawPrice = priceButton.dataset.savePrice;
-      const cut = rawPrice.indexOf("|");
-      const cat = rawPrice.slice(0, cut);
-      const name = rawPrice.slice(cut + 1);
+      const first = rawPrice.indexOf("|");
+      const second = rawPrice.indexOf("|", first + 1);
+      const side = rawPrice.slice(0, first);
+      const cat = rawPrice.slice(first + 1, second);
+      const name = rawPrice.slice(second + 1);
       adminPost("/api/price", {
         placeId: adminPlace,
+        side,
         cat,
         name,
         price: input.value === "" ? null : Number(input.value)
@@ -1844,10 +1905,12 @@
       const name = document.getElementById("new-name").value.trim();
       const priceRaw = document.getElementById("new-price").value;
       const tags = [...new Set(norm(name).split(/[^a-z0-9]+/).filter((word) => word.length > 2).flatMap((word) => WORDS[word] ? [word, WORDS[word]] : [word]))];
+      const sideBox = document.getElementById("new-side");
       adminPost("/api/item", {
         placeId: adminPlace,
         name,
         cat: document.getElementById("new-cat").value,
+        side: sideBox ? sideBox.value : "",
         price: priceRaw === "" ? null : Number(priceRaw),
         tags
       });

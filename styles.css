@@ -423,12 +423,14 @@ nav button[aria-current="page"] { background: var(--spruce); color: #fff; }
   margin: 0;
   border: 0;
   padding: 0;
+  overflow: auto;
   background: var(--paper);
 }
 #detail::backdrop { background: rgba(28, 25, 21, 0.45); }
 .detail-head {
   position: sticky;
   top: 0;
+  z-index: 2;
   display: flex;
   justify-content: space-between;
   gap: 0.6rem;
@@ -531,6 +533,31 @@ nav button[aria-current="page"] { background: var(--spruce); color: #fff; }
   border-bottom: 1px solid var(--line);
 }
 .profile { width: 100%; height: 84px; background: #fff; border-radius: 0.8rem; }
+.menu-nav {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0.2rem 0 0;
+  padding: 0.2rem;
+  background: #dceaf5;
+  border-radius: 999px;
+  position: sticky;
+  top: calc(4.4rem + env(safe-area-inset-top));
+  z-index: 1;
+}
+.menu-nav button {
+  flex: 1;
+  min-height: 3rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+}
+.menu-nav button[aria-selected="true"] {
+  background: var(--spruce);
+  color: #fff;
+}
+.menu h2.menu-side { margin: 0.85rem 0 0.15rem; font-size: 1.2rem; color: var(--spruce); }
 .menu h3 { margin: 0.8rem 0 0.2rem; font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .menu-row {
   display: flex;
